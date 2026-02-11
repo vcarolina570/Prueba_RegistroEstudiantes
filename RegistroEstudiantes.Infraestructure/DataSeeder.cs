@@ -62,7 +62,7 @@ namespace RegistroEstudiantes.Infraestructure.seedData
 				PasswordHash = passwordHash,
 				PasswordSalt = passwordSalt,
 				IdReferencia = student.Id,
-				TipoCuenta = EnumAccountType.Estudiante
+				TipoCuenta = EnumAccountType.Administrador
 			};
 
 			context.Account.Add(account);

@@ -1,66 +1,66 @@
-﻿using Microsoft.Extensions.Configuration;
-using Microsoft.IdentityModel.Tokens;
-using RegsitroEstudiantes.Domain.Entities;
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
+﻿    using Microsoft.Extensions.Configuration;
+    using Microsoft.IdentityModel.Tokens;
+    using RegsitroEstudiantes.Domain.Entities;
+    using System.IdentityModel.Tokens.Jwt;
+    using System.Security.Claims;
+    using System.Text;
 
 
-namespace RegsitroEstudiantes.Application.Common
-{
-    public static class JwtHelper
+    namespace RegsitroEstudiantes.Application.Common
     {
-        public static (string AccessToken, DateTime ExpiresAt) GenerateJwtToken(Account cuenta, string vlrJwt)
+        public static class JwtHelper
         {
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(vlrJwt));
-            var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-            var expiresAt = DateTime.UtcNow.AddMinutes(60);
-
-            var claims = new List<Claim>
+            public static (string AccessToken, DateTime ExpiresAt) GenerateJwtToken(Account cuenta, string vlrJwt)
             {
-                new(JwtRegisteredClaimNames.Sub, cuenta.Id.ToString()),
-                new(ClaimTypes.Email, cuenta.Email),
-                new("Username", cuenta.Username)
-            };
+                var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(vlrJwt));
+                var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+                var expiresAt = DateTime.UtcNow.AddMinutes(60);
 
-            claims.Add(new Claim("TipoCuenta", cuenta.TipoCuenta.ObtenerDescripcion()));
+                var claims = new List<Claim>
+                {
+                    new(JwtRegisteredClaimNames.Sub, cuenta.Id.ToString()),
+                    new(ClaimTypes.Email, cuenta.Email),
+                    new("Username", cuenta.Username)
+                };
 
-            var tokenDescriptor = new SecurityTokenDescriptor
+                claims.Add(new Claim("TipoCuenta", cuenta.TipoCuenta.ObtenerDescripcion()));
+
+                var tokenDescriptor = new SecurityTokenDescriptor
+                {
+                    Subject = new ClaimsIdentity(claims),
+                    Expires = expiresAt,
+                    SigningCredentials = creds,
+                    Issuer = "https://www.pruebainterrapidisimo.net",
+                    Audience = $"RegistroEstudianteAudience"
+                };
+
+                var handler = new JwtSecurityTokenHandler();
+                var securityToken = handler.CreateToken(tokenDescriptor);
+                var accessToken = handler.WriteToken(securityToken);
+
+                return (accessToken, expiresAt);
+            }
+
+            public static SecurityToken GetJwtSecurityTokenHandler(JwtSecurityTokenHandler tokenHandler, string key, Account objAccount)
             {
-                Subject = new ClaimsIdentity(claims),
-                Expires = expiresAt,
-                SigningCredentials = creds,
-                Issuer = "https://www.pruebatecnicainterrapidisimoingsenior.net",
-                Audience = $"StudentRegisterAudience"
-            };
+                var claims = new[]
+                {
+                    new Claim(ClaimTypes.NameIdentifier, objAccount.Id.ToString()),
+                    new Claim(ClaimTypes.Name, objAccount.Email.ToString()),
+                };
 
-            var handler = new JwtSecurityTokenHandler();
-            var securityToken = handler.CreateToken(tokenDescriptor);
-            var accessToken = handler.WriteToken(securityToken);
+                var skey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key));
+                var credenciales = new SigningCredentials(skey, SecurityAlgorithms.HmacSha512Signature);
 
-            return (accessToken, expiresAt);
-        }
+                var tokenDescriptor = new SecurityTokenDescriptor
+                {
+                    Subject = new ClaimsIdentity(claims),
+                    Expires = DateTime.UtcNow.AddDays(1),
+                    SigningCredentials = credenciales
+                };
 
-        public static SecurityToken GetJwtSecurityTokenHandler(JwtSecurityTokenHandler tokenHandler, string key, Account objAccount)
-        {
-            var claims = new[]
-            {
-                new Claim(ClaimTypes.NameIdentifier, objAccount.Id.ToString()),
-                new Claim(ClaimTypes.Name, objAccount.Email.ToString()),
-            };
-
-            var skey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key));
-            var credenciales = new SigningCredentials(skey, SecurityAlgorithms.HmacSha512Signature);
-
-            var tokenDescriptor = new SecurityTokenDescriptor
-            {
-                Subject = new ClaimsIdentity(claims),
-                Expires = DateTime.UtcNow.AddDays(1),
-                SigningCredentials = credenciales
-            };
-
-            return tokenHandler.CreateToken(tokenDescriptor);
+                return tokenHandler.CreateToken(tokenDescriptor);
+            }
         }
     }
-}
 

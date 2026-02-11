@@ -41,10 +41,12 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, int>
 			};
 
 			await _unitOfWork.StudentRepository.AddAsync(student);
+            await _unitOfWork.SaveChangesAsync();
 
-			_securityService.CreatePasswordHash(request.Password, out byte[] passwordHash, out byte[] passwordSalt);
+            _securityService.CreatePasswordHash(request.Password, out byte[] passwordHash, out byte[] passwordSalt);
+            
 
-			var account = new Account
+            var account = new Account
 			{
 				Email = request.Email,
 				Username = finalUsername,
